@@ -16,8 +16,8 @@ MÉTRICAS ESPECÍFICAS PARA BUG TO USER STORY (4):
 7. Completeness Score: Completude e contexto técnico
 
 Suporta múltiplos providers de LLM:
-- OpenAI (gpt-4o, gpt-4o-mini)
-- Google Gemini (gemini-1.5-flash, gemini-1.5-pro)
+- OpenAI (gpt-4o para avaliação, gpt-4o-mini)
+- Google Gemini (gemini-2.5-flash)
 
 Configure o provider no arquivo .env através da variável LLM_PROVIDER.
 """
@@ -49,24 +49,42 @@ def extract_json_from_response(response_text: str) -> Dict[str, Any]:
     """
     Extrai JSON de uma resposta de LLM que pode conter texto adicional.
     """
+    # Remover markdown code fences (```json ... ``` ou ``` ... ```)
+    cleaned = response_text.strip()
+    cleaned = re.sub(r'^```(?:json)?\s*\n?', '', cleaned)
+    cleaned = re.sub(r'\n?```\s*$', '', cleaned)
+    cleaned = cleaned.strip()
+
     try:
-        # Tentar parsear diretamente
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        pass
+
+    try:
+        # Tentar parsear o texto original diretamente
         return json.loads(response_text)
     except json.JSONDecodeError:
-        # Tentar encontrar JSON no meio do texto
-        start = response_text.find('{')
-        end = response_text.rfind('}') + 1
+        pass
 
-        if start != -1 and end > start:
+    # Tentar encontrar JSON no meio do texto
+    start = cleaned.find('{')
+    end = cleaned.rfind('}') + 1
+
+    if start != -1 and end > start:
+        try:
+            json_str = cleaned[start:end]
+            return json.loads(json_str)
+        except json.JSONDecodeError:
+            # Tentar corrigir JSON truncado ou com newlines no reasoning
             try:
-                json_str = response_text[start:end]
+                json_str = re.sub(r'[\n\r]+', ' ', json_str)
                 return json.loads(json_str)
             except json.JSONDecodeError:
                 pass
 
-        # Se não conseguir extrair, retornar valores default
-        print(f"⚠️  Não foi possível extrair JSON da resposta: {response_text[:200]}...")
-        return {"score": 0.0, "reasoning": "Erro ao processar resposta"}
+    # Se não conseguir extrair, retornar valores default
+    print(f"⚠️  Não foi possível extrair JSON da resposta: {response_text[:200]}...")
+    return {"score": 0.0, "reasoning": "Erro ao processar resposta"}
 
 
 def evaluate_f1_score(question: str, answer: str, reference: str) -> Dict[str, Any]:
