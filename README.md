@@ -166,7 +166,7 @@ pytest tests/test_prompts.py
 
 ## Evidências no LangSmith
 
-- **Dataset de avaliação (15 exemplos):** [Acessar dataset](https://smith.langchain.com/public/b49bebf7-0a17-472b-aa7f-9df5c0ffac8b/d)
+- **Dataset de avaliação (20 exemplos):** [Acessar dataset](https://smith.langchain.com/public/b49bebf7-0a17-472b-aa7f-9df5c0ffac8b/d)
 - **Prompt público v2:** [Acessar prompt](https://smith.langchain.com/hub/wduqu001/bug_to_user_story_v2)
 - Execuções dos prompts v1 (ruins) com notas baixas e v2 (otimizados) com notas ≥ 0.9 estão visíveis no dashboard
 - Tracing detalhado disponível para todos os exemplos avaliados
