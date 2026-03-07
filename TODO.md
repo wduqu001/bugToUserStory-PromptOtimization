@@ -38,16 +38,16 @@
 - [x] Confirm the prompt is publicly accessible on the LangSmith dashboard.
 
 ## 5. Phase 4: Iterative Evaluation 🔄
-- [ ] Run `python src/evaluate.py`.
-- [ ] Goal: Achieve ≥ 0.9 in EVERY metric:
-    - [ ] `Tone Score`
-    - [ ] `Acceptance Criteria Score`
-    - [ ] `User Story Format Score`
-    - [ ] `Completeness Score`
-- [ ] Iteration loop (3-5 times):
-    - [ ] Review logs in LangSmith tracing.
-    - [ ] Identify gaps (e.g., missing acceptance criteria).
-    - [ ] Update YAML → Push → Evaluate.
+- [x] Run `python src/evaluate.py`.
+- [x] Goal: Achieve ≥ 0.9 in EVERY metric:
+    - [x] `Tone Score`
+    - [x] `Acceptance Criteria Score`
+    - [x] `User Story Format Score`
+    - [x] `Completeness Score`
+- [x] Iteration loop (3-5 times):
+    - [x] Review logs in LangSmith tracing.
+    - [x] Identify gaps (e.g., missing acceptance criteria).
+    - [x] Update YAML → Push → Evaluate.
 
 ## 6. Phase 5: Validation Tests (Pytest) ✅
 - [x] Implement in `tests/test_prompts.py`:
@@ -60,12 +60,12 @@
 - [x] Run `pytest tests/test_prompts.py`.
 
 ## 7. Phase 6: Documentation & Delivery 📄
-- [ ] Update `README.md`:
-    - [ ] **Applied Techniques** section with rationale.
-    - [ ] **Final Results** section with LangSmith links & ≥0.9 screenshots.
-    - [ ] Comparison table: `v1` vs `v2`.
-    - [ ] **How to Run** instructions.
-- [ ] Evidence on LangSmith:
-    - [ ] Dataset with ≥ 20 examples (or provided `.jsonl`).
-    - [ ] Tracing for at least 3 runs.
-- [ ] Ensure the GitHub repository is public.
+- [x] Update `README.md`:
+    - [x] **Applied Techniques** section with rationale.
+    - [x] **Final Results** section with LangSmith links & ≥0.9 screenshots.
+    - [x] Comparison table: `v1` vs `v2`.
+    - [x] **How to Run** instructions.
+- [x] Evidence on LangSmith:
+    - [x] Dataset with ≥ 20 examples (or provided `.jsonl`).
+    - [x] Tracing for at least 3 runs.
+- [x] Ensure the GitHub repository is public.
