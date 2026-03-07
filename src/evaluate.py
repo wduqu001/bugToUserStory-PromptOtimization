@@ -11,8 +11,8 @@ Este script:
 7. Exibe resumo no terminal
 
 Suporta múltiplos providers de LLM:
-- OpenAI (gpt-4o, gpt-4o-mini)
-- Google Gemini (gemini-1.5-flash, gemini-1.5-pro)
+- OpenAI (gpt-4o para avaliação, gpt-4o-mini)
+- Google Gemini (gemini-2.5-flash)
 
 Configure o provider no arquivo .env através da variável LLM_PROVIDER.
 """
@@ -23,7 +23,7 @@ import json
 from typing import List, Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
-from langsmith import Client
+from langsmith import Client, evaluate
 from langchain import hub
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -258,6 +258,96 @@ def evaluate_prompt(
             "precision": 0.0
         }
 
+def run_official_evaluation(
+    prompt_name: str,
+    dataset_name: str,
+    client: Client
+) -> Dict[str, float]:
+    """
+    Substituição do evaluate_prompt usando a função oficial do LangSmith.
+    Mantém a compatibilidade com o retorno original para display_results.
+    """
+    print(f"\n🔍 Iniciando Avaliação Oficial no LangSmith: {prompt_name}")
+
+    # 1. Preparar o modelo (Target)
+    prompt_template = pull_prompt_from_langsmith(prompt_name)
+    llm = get_llm()
+    chain = prompt_template | llm
+
+    def predict(inputs: dict):
+        # Chama o seu modelo usando os inputs do dataset
+        response = invoke_with_throttle_retry(
+            lambda: chain.invoke(inputs),
+            context=f"eval_{prompt_name}"
+        )
+        return {"output": response.content}
+
+    # 2. Wrappers para as suas métricas do metrics.py
+    def create_evaluator(name, metric_fn):
+        def evaluator(run, example):
+            question = example.inputs.get("Inputs", "")
+            answer = run.outputs.get("output", "")
+            reference = example.outputs.get("Reference Outputs", "")
+            
+            # Executa a sua lógica do metrics.py
+            result = metric_fn(question, answer, reference)
+            
+            return {
+                "key": name,
+                "score": result.get("score", 0),
+                "comment": result.get("reasoning", "")
+            }
+        return evaluator
+
+    # Lista de todos os seus avaliadores customizados
+    from metrics import (
+        evaluate_f1_score, evaluate_clarity, evaluate_precision,
+        evaluate_tone_score, evaluate_acceptance_criteria_score,
+        evaluate_user_story_format_score, evaluate_completeness_score
+    )
+
+    evaluators = [
+        create_evaluator("f1_score", evaluate_f1_score),
+        create_evaluator("clarity", evaluate_clarity),
+        create_evaluator("precision", evaluate_precision),
+        create_evaluator("tone", evaluate_tone_score),
+        create_evaluator("acceptance_criteria", evaluate_acceptance_criteria_score),
+        create_evaluator("user_story_format", evaluate_user_story_format_score),
+        create_evaluator("completeness", evaluate_completeness_score),
+    ]
+
+    # 3. Execução do Experimento
+    experiment_results = evaluate(
+        predict,
+        data=dataset_name,
+        evaluators=evaluators,
+        experiment_prefix=prompt_name,
+        client=client
+    )
+
+    # 4. Extração de médias para manter compatibilidade com display_results()
+    from collections import defaultdict
+    score_lists = defaultdict(list)
+
+    for result_row in experiment_results:
+        eval_results = result_row.get("evaluation_results", {})
+        for er in eval_results.get("results", []):
+            if er.key and er.score is not None:
+                score_lists[er.key].append(er.score)
+
+    aggregate = {k: sum(v) / len(v) for k, v in score_lists.items() if v}
+
+    # Mapeia de volta para o dicionário esperado pelo resto do script
+    scores = {
+        "f1_score": aggregate.get("f1_score", 0),
+        "clarity": aggregate.get("clarity", 0),
+        "precision": aggregate.get("precision", 0),
+        "tone": aggregate.get("tone", 0),
+        "helpfulness": (aggregate.get("clarity", 0) + aggregate.get("precision", 0)) / 2,
+        "correctness": (aggregate.get("f1_score", 0) + aggregate.get("precision", 0)) / 2
+    }
+
+    return scores
 
 def display_results(prompt_name: str, scores: Dict[str, float]) -> bool:
     print("\n" + "=" * 50)
@@ -342,7 +432,8 @@ def main():
         evaluated_count += 1
 
         try:
-            scores = evaluate_prompt(prompt_name, dataset_name, client)
+            # scores = evaluate_prompt(prompt_name, dataset_name, client)
+            scores = run_official_evaluation(prompt_name, dataset_name, client)
 
             passed = display_results(prompt_name, scores)
             all_passed = all_passed and passed
