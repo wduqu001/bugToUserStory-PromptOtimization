@@ -12,6 +12,7 @@ from .langsmith_gateway import LangSmithGateway
 from .prompt_repository import PromptContractError, load_prompt_file, validate_prompt_data
 from .push_prompts import PROMPTS_FILE, build_chat_prompt_template, push_prompt_to_langsmith
 from .runner import DEFAULT_SAMPLE, run_experiment
+from .utils import get_project_name
 
 DATASET_FILE = "datasets/bug_to_user_story.jsonl"
 DEFAULT_PROMPT_FILES = ["prompts/bug_to_user_story_v1.yml", "prompts/bug_to_user_story_v2.yml"]
@@ -49,8 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _dataset_name(explicit: Optional[str], examples) -> str:
-    project = os.getenv("LANGCHAIN_PROJECT", "prompt-optimization-challenge-resolved")
-    return explicit or default_dataset_name(project, content_hash(examples))
+    return explicit or default_dataset_name(get_project_name(), content_hash(examples))
 
 
 def cmd_validate(args) -> int:

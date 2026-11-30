@@ -33,6 +33,7 @@ from .utils import (
     format_score,
     print_section_header,
     get_llm as get_configured_llm,
+    get_project_name,
     invoke_with_throttle_retry,
 )
 from .metrics import evaluate_f1_score, evaluate_clarity, evaluate_precision
@@ -304,7 +305,7 @@ def main():
         return 1
 
     client = Client()
-    project_name = os.getenv("LANGCHAIN_PROJECT", "prompt-optimization-challenge-resolved")
+    project_name = get_project_name()
 
     jsonl_path = "datasets/bug_to_user_story.jsonl"
 

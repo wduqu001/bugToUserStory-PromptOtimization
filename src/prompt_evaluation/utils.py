@@ -16,6 +16,14 @@ _invoke_lock = threading.Lock()
 _last_invoke_timestamp = 0.0
 
 
+DEFAULT_PROJECT = "prompt-optimization-challenge-resolved"
+
+
+def get_project_name() -> str:
+    """LANGSMITH_PROJECT (as in .env.example), falling back to the legacy LANGCHAIN_PROJECT."""
+    return os.getenv("LANGSMITH_PROJECT") or os.getenv("LANGCHAIN_PROJECT") or DEFAULT_PROJECT
+
+
 def load_yaml(file_path: str) -> Optional[Dict[str, Any]]:
     """
     Load a YAML file.
