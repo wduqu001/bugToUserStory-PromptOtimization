@@ -137,9 +137,9 @@ def build_push_metadata(prompt_data: dict[str, Any]) -> tuple[str, list[str]]:
     unique_tags = list(dict.fromkeys(tags))
     return description, unique_tags
 
-def push_prompt_to_langsmith(prompt_name: str, prompt_data: dict) -> bool:
+def push_prompt_to_langsmith(prompt_name: str, prompt_data: dict, is_public: bool = True) -> bool:
     """
-    Push an optimized prompt to the LangSmith Hub (PUBLIC).
+    Push an optimized prompt to the LangSmith Hub (public unless is_public=False).
 
     Args:
         prompt_name: Prompt name
@@ -158,7 +158,7 @@ def push_prompt_to_langsmith(prompt_name: str, prompt_data: dict) -> bool:
         push_url = LangSmithGateway().push(
             repo_full_name,
             prompt_template,
-            is_public=True,  # the challenge requires the v2 prompt to be public
+            is_public=is_public,  # default True: the challenge requires the v2 prompt to be public
             description=description,
             tags=tags,
         )

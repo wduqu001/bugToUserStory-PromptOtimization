@@ -17,6 +17,9 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest", "pytest-mock", "ruff"]
 
+[project.scripts]
+prompt-eval = "prompt_evaluation.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
