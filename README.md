@@ -162,6 +162,22 @@ python src/evaluate.py
 pytest tests/test_prompts.py
 ```
 
+### Execução com uv (LangChain 1.x)
+
+```bash
+uv sync --all-groups          # Python 3.12 pinned in .python-version, lockfile in uv.lock
+uv run prompt-eval validate   # offline: prompts, dataset, template rendering (no API keys)
+uv run pytest                 # offline unit tests
+
+# Opt-in commands (use your .env credentials; evaluation calls paid models)
+uv run prompt-eval dataset sync            # creates the dataset; refuses to overwrite a different one
+uv run prompt-eval prompt push bug_to_user_story_v2 --public
+uv run prompt-eval evaluate <owner>/bug_to_user_story_v2          # small sample (3)
+uv run prompt-eval evaluate <owner>/bug_to_user_story_v2 --full   # all 20 examples
+```
+
+`requirements.txt` is generated from the lock (`uv export --no-dev --no-hashes --no-emit-project`) so the `pip install -r requirements.txt` flow keeps working. `python src/*.py` entry points are kept and call the same package.
+
 ---
 
 ## Evidências no LangSmith
@@ -177,3 +193,13 @@ pytest tests/test_prompts.py
 
 1. **Bug técnico (`metrics.py`):** `extract_json_from_response` agora remove markdown code fences (`` ```json...``` ``) antes de parsear. Isso resolve o F1:0.00 no exemplo 1 onde precision=1.0 e recall=1.0 estavam sendo descartados.
 2. **Novo método de avaliação:** Criado `run_official_evaluation()` para registrar avaliadores e experimentos no dashboard do LangSmith.
+
+---
+
+## Modernização (LangChain 1.x / LangSmith)
+
+- `langchain.hub` não existe no LangChain 1.x: pull/push passam por `Client.pull_prompt` / `Client.push_prompt` (`src/prompt_evaluation/langsmith_gateway.py`). O push do `prompt-eval` é privado, a menos que `--public`; `python src/push_prompts.py` continua público, como exige o desafio.
+- Os avaliadores liam as chaves `Inputs` / `Reference Outputs`, que o dataset não tem (`inputs.bug_report` / `outputs.reference`); agora leem as chaves reais.
+- Os juízes usam saída estruturada (`JudgeResult`, `F1Result`) em vez de extrair JSON do texto, o que substitui o conserto de `extract_json_from_response` descrito acima.
+- `dataset sync` guarda um hash do conteúdo no dataset e recusa sobrescrever um dataset diferente; `--replace` apaga o dataset **e seus experimentos**.
+- **Os resultados da tabela "Resultados Finais" foram gerados antes destas mudanças** (pipeline anterior). Reexecute `evaluate --full` antes de citar notas ≥ 0.9 como produzidas por esta versão.
