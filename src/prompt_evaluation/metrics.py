@@ -29,10 +29,7 @@ from typing import Dict, Any
 from dotenv import load_dotenv
 from langchain_core.messages import SystemMessage, HumanMessage
 
-try:
-    from .utils import get_eval_llm, invoke_with_throttle_retry
-except ImportError:
-    from utils import get_eval_llm, invoke_with_throttle_retry
+from .utils import get_eval_llm, invoke_with_throttle_retry
 
 load_dotenv()
 

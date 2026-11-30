@@ -1,17 +1,11 @@
 """Testes automatizados para validação do prompt otimizado."""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 import yaml
 
-# Adicionar src ao path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from utils import validate_prompt_structure
-from pull_prompts import extract_templates
+from prompt_evaluation.utils import validate_prompt_structure
+from prompt_evaluation.pull_prompts import extract_templates
 
 
 def load_prompts(file_path: str):
