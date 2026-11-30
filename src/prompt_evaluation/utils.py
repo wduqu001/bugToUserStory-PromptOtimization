@@ -118,7 +118,7 @@ def validate_prompt_structure(prompt_data: Dict[str, Any]) -> tuple[bool, list]:
     if not system_prompt:
         errors.append("system_prompt is empty")
 
-    if 'TODO' in system_prompt:
+    if '[TODO]' in system_prompt:
         errors.append("system_prompt still contains TODOs")
 
     techniques = prompt_data.get('techniques_applied', [])
