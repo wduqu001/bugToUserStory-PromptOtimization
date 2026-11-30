@@ -37,7 +37,7 @@ def get_evaluator_llm():
     Retorna o LLM configurado para avaliação.
     Suporta OpenAI e Google Gemini baseado no .env
     """
-    return get_eval_llm(temperature=0)
+    return get_eval_llm()
 
 
 def evaluate_f1_score(question: str, answer: str, reference: str) -> Dict[str, Any]:

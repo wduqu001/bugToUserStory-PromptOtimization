@@ -42,7 +42,7 @@ load_dotenv()
 
 
 def get_llm():
-    return get_configured_llm(temperature=0)
+    return get_configured_llm()
 
 
 def pull_prompt_from_langsmith(prompt_name: str) -> ChatPromptTemplate:
@@ -298,6 +298,8 @@ def main():
     required_vars = ["LANGSMITH_API_KEY", "LLM_PROVIDER"]
     if provider == "openai":
         required_vars.append("OPENAI_API_KEY")
+    elif provider == "anthropic":
+        required_vars.append("ANTHROPIC_API_KEY")
     elif provider in ["google", "gemini"]:
         required_vars.append("GOOGLE_API_KEY")
 

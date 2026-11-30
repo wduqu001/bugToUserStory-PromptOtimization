@@ -1,0 +1,53 @@
+"""Provider construction: the three providers, and no sampling params for new models."""
+import pytest
+
+from prompt_evaluation import utils
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    for key in ("LLM_PROVIDER", "LLM_MODEL", "EVAL_MODEL", "OPENAI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+
+
+def configure(monkeypatch, provider, **env):
+    monkeypatch.setenv("LLM_PROVIDER", provider)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+
+
+def test_anthropic_builds_without_temperature_and_with_explicit_max_tokens(monkeypatch):
+    configure(monkeypatch, "anthropic", ANTHROPIC_API_KEY="k", LLM_MODEL="claude-haiku-5-5")
+
+    llm = utils.get_llm()
+
+    assert type(llm).__name__ == "ChatAnthropic"
+    assert llm.model == "claude-haiku-5-5"
+    assert llm.temperature is None
+    assert llm.max_tokens == utils.ANTHROPIC_MAX_TOKENS < 128000
+
+
+def test_anthropic_requires_its_key(monkeypatch):
+    configure(monkeypatch, "anthropic")
+    with pytest.raises(ValueError, match="ANTHROPIC_API_KEY"):
+        utils.get_llm()
+
+
+def test_eval_llm_uses_eval_model(monkeypatch):
+    configure(monkeypatch, "anthropic", ANTHROPIC_API_KEY="k", EVAL_MODEL="claude-sonnet-5-5")
+    assert utils.get_eval_llm().model == "claude-sonnet-5-5"
+
+
+@pytest.mark.parametrize("provider, key_env, model", [
+    ("openai", "OPENAI_API_KEY", "gpt-6-luna"),
+    ("google", "GOOGLE_API_KEY", "gemini-3.8-flash"),
+])
+def test_other_providers_no_longer_send_temperature(monkeypatch, provider, key_env, model):
+    configure(monkeypatch, provider, LLM_MODEL=model, **{key_env: "k"})
+    assert utils.get_llm().temperature is None
+
+
+def test_unknown_provider_lists_all_three(monkeypatch):
+    configure(monkeypatch, "nope")
+    with pytest.raises(ValueError, match="openai.*google.*anthropic"):
+        utils.get_llm()

@@ -135,8 +135,15 @@ def validate_prompt_structure(prompt_data: Dict[str, Any]) -> tuple[bool, list]:
     return (len(errors) == 0, errors)
 
 
-def get_llm(model: Optional[str] = None, temperature: float = 0.0):
-    """Return a configured LLM instance based on the provider."""
+ANTHROPIC_MAX_TOKENS = 8192  # ChatAnthropic defaults to 128000, which needs streaming
+
+
+def get_llm(model: Optional[str] = None):
+    """Return a configured LLM instance based on the provider.
+
+    No sampling parameters are sent: the newer OpenAI, Gemini and Claude models
+    reject or ignore custom temperature values.
+    """
     provider = os.getenv('LLM_PROVIDER', 'openai').lower()
     model_name = model or os.getenv('LLM_MODEL', 'gpt-4o-mini')
 
@@ -150,11 +157,7 @@ def get_llm(model: Optional[str] = None, temperature: float = 0.0):
                 "Get one at: https://platform.openai.com/api-keys"
             )
 
-        return ChatOpenAI(
-            model=model_name,
-            temperature=temperature,
-            api_key=api_key
-        )
+        return ChatOpenAI(model=model_name, api_key=api_key)
 
     elif provider == 'google':
         from langchain_google_genai import ChatGoogleGenerativeAI
@@ -166,23 +169,31 @@ def get_llm(model: Optional[str] = None, temperature: float = 0.0):
                 "Get one at: https://aistudio.google.com/app/apikey"
             )
 
-        return ChatGoogleGenerativeAI(
-            model=model_name,
-            temperature=temperature,
-            google_api_key=api_key
-        )
+        return ChatGoogleGenerativeAI(model=model_name, google_api_key=api_key)
+
+    elif provider == 'anthropic':
+        from langchain_anthropic import ChatAnthropic
+
+        api_key = os.getenv('ANTHROPIC_API_KEY')
+        if not api_key:
+            raise ValueError(
+                "ANTHROPIC_API_KEY not configured in the .env file.\n"
+                "Get one at: https://platform.claude.com/settings/keys"
+            )
+
+        return ChatAnthropic(model=model_name, api_key=api_key, max_tokens=ANTHROPIC_MAX_TOKENS)
 
     else:
         raise ValueError(
             f"Provider '{provider}' is not supported.\n"
-            f"Set LLM_PROVIDER to 'openai' or 'google' in the .env file."
+            f"Set LLM_PROVIDER to 'openai', 'google' or 'anthropic' in the .env file."
         )
 
 
-def get_eval_llm(temperature: float = 0.0):
+def get_eval_llm():
     """Return an evaluation-specific LLM instance using EVAL_MODEL."""
     eval_model = os.getenv('EVAL_MODEL', 'gpt-4o')
-    return get_llm(model=eval_model, temperature=temperature)
+    return get_llm(model=eval_model)
 
 
 def _is_rate_limit_error(error: Exception) -> bool:
