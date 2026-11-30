@@ -7,7 +7,7 @@ from typing import List, Optional
 from dotenv import load_dotenv
 
 from . import pull_prompts
-from .dataset import DatasetMismatch, content_hash, load_examples, sync_dataset
+from .dataset import DatasetMismatch, content_hash, default_dataset_name, load_examples, sync_dataset
 from .langsmith_gateway import LangSmithGateway
 from .prompt_repository import PromptContractError, load_prompt_file, validate_prompt_data
 from .push_prompts import PROMPTS_FILE, build_chat_prompt_template, push_prompt_to_langsmith
@@ -40,15 +40,17 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--replace", action="store_true", help="Delete and recreate on mismatch (deletes its experiments)")
 
     ev = sub.add_parser("evaluate", help="Run a LangSmith experiment (calls paid models)")
-    ev.add_argument("prompt", help="Hub identifier, e.g. owner/bug_to_user_story_v2")
-    ev.add_argument("--name", default=None, help="Dataset name")
+    ev.add_argument("prompt", help="Hub identifier; a bare name is your own prompt (owner/name needs --trust-public)")
+    ev.add_argument("--trust-public", action="store_true", help="Allow pulling a prompt by owner/name (deserializes it)")
+    ev.add_argument("--name", default=None, help="Dataset name (default: derived from the dataset content hash)")
     ev.add_argument("--limit", type=int, default=DEFAULT_SAMPLE, help="Number of examples")
     ev.add_argument("--full", action="store_true", help="Evaluate the whole dataset")
     return parser
 
 
-def _dataset_name(explicit: Optional[str]) -> str:
-    return explicit or f"{os.getenv('LANGCHAIN_PROJECT', 'prompt-optimization-challenge-resolved')}-eval"
+def _dataset_name(explicit: Optional[str], examples) -> str:
+    project = os.getenv("LANGCHAIN_PROJECT", "prompt-optimization-challenge-resolved")
+    return explicit or default_dataset_name(project, content_hash(examples))
 
 
 def cmd_validate(args) -> int:
@@ -84,11 +86,12 @@ def cmd_dataset(args) -> int:
 
     try:
         examples = load_examples(DATASET_FILE)
-        status = sync_dataset(Client(), _dataset_name(args.name), examples, replace=args.replace)
+        name = _dataset_name(args.name, examples)
+        status = sync_dataset(Client(), name, examples, replace=args.replace)
     except (ValueError, DatasetMismatch) as exc:
         print(f"FAIL {exc}")
         return 1
-    print(f"dataset {_dataset_name(args.name)}: {status}")
+    print(f"dataset {name}: {status}")
     return 0
 
 
@@ -98,15 +101,15 @@ def cmd_evaluate(args) -> int:
     from .utils import get_llm
 
     client = Client()
-    name = _dataset_name(args.name)
     try:
         examples = load_examples(DATASET_FILE)
+        name = _dataset_name(args.name, examples)
         sync_dataset(client, name, examples)
     except (ValueError, DatasetMismatch) as exc:
         print(f"FAIL {exc}")
         return 1
 
-    chain = LangSmithGateway(client).pull(args.prompt) | get_llm(temperature=0)
+    chain = LangSmithGateway(client).pull(args.prompt, trust_public=args.trust_public) | get_llm(temperature=0)
     results = run_experiment(
         client,
         chain,

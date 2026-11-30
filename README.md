@@ -170,10 +170,11 @@ uv run prompt-eval validate   # offline: prompts, dataset, template rendering (n
 uv run pytest                 # offline unit tests
 
 # Opt-in commands (use your .env credentials; evaluation calls paid models)
-uv run prompt-eval dataset sync            # creates the dataset; refuses to overwrite a different one
+uv run prompt-eval dataset sync            # dataset named <project>-eval-<content hash>; existing datasets are never modified
 uv run prompt-eval prompt push bug_to_user_story_v2 --public
-uv run prompt-eval evaluate <owner>/bug_to_user_story_v2          # small sample (3)
-uv run prompt-eval evaluate <owner>/bug_to_user_story_v2 --full   # all 20 examples
+uv run prompt-eval evaluate bug_to_user_story_v2          # your own prompt, small sample (3)
+uv run prompt-eval evaluate bug_to_user_story_v2 --full   # all 20 examples
+# owner/name identifiers need --trust-public (the SDK deserializes the prompt)
 ```
 
 `requirements.txt` is generated from the lock (`uv export --no-dev --no-hashes --no-emit-project`) so the `pip install -r requirements.txt` flow keeps working. `python src/*.py` entry points are kept and call the same package.
@@ -201,5 +202,5 @@ uv run prompt-eval evaluate <owner>/bug_to_user_story_v2 --full   # all 20 examp
 - `langchain.hub` não existe no LangChain 1.x: pull/push passam por `Client.pull_prompt` / `Client.push_prompt` (`src/prompt_evaluation/langsmith_gateway.py`). O push do `prompt-eval` é privado, a menos que `--public`; `python src/push_prompts.py` continua público, como exige o desafio.
 - Os avaliadores liam as chaves `Inputs` / `Reference Outputs`, que o dataset não tem (`inputs.bug_report` / `outputs.reference`); agora leem as chaves reais.
 - Os juízes usam saída estruturada (`JudgeResult`, `F1Result`) em vez de extrair JSON do texto, o que substitui o conserto de `extract_json_from_response` descrito acima.
-- `dataset sync` guarda um hash do conteúdo no dataset e recusa sobrescrever um dataset diferente; `--replace` apaga o dataset **e seus experimentos**.
+- O dataset remoto recebe o nome `<projeto>-eval-<hash do conteúdo>`: conteúdo novo gera um dataset novo e o existente (com seus experimentos) não é tocado. Com `--name` explícito, `dataset sync` recusa sobrescrever conteúdo diferente; `--replace` apaga esse dataset **e seus experimentos**.
 - **Os resultados da tabela "Resultados Finais" foram gerados antes destas mudanças** (pipeline anterior). Reexecute `evaluate --full` antes de citar notas ≥ 0.9 como produzidas por esta versão.

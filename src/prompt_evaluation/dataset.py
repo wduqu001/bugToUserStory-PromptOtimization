@@ -30,6 +30,11 @@ class DatasetMismatch(Exception):
     pass
 
 
+def default_dataset_name(project: str, digest: str) -> str:
+    """Content-addressed name: changed data gets a new dataset, existing ones are never touched."""
+    return f"{project}-eval-{digest[:8]}"
+
+
 def load_examples(path: str | Path) -> List[DatasetExample]:
     examples = []
     with open(path, encoding="utf-8") as f:

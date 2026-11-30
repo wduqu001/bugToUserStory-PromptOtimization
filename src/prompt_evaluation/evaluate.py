@@ -25,7 +25,7 @@ from dotenv import load_dotenv
 from langsmith import Client
 from langchain_core.prompts import ChatPromptTemplate
 
-from .dataset import DatasetMismatch, content_hash, load_examples, sync_dataset
+from .dataset import DatasetMismatch, content_hash, default_dataset_name, load_examples, sync_dataset
 from .langsmith_gateway import LangSmithGateway
 from .runner import run_experiment
 from .utils import (
@@ -296,14 +296,14 @@ def main():
         print("\nCertifique-se de que o arquivo existe antes de continuar.")
         return 1
 
-    dataset_name = f"{project_name}-eval"
     try:
         examples = load_examples(jsonl_path)
         dataset_hash = content_hash(examples)
+        dataset_name = default_dataset_name(project_name, dataset_hash)
         print(f"Dataset '{dataset_name}': {sync_dataset(client, dataset_name, examples)}")
     except (ValueError, DatasetMismatch) as exc:
         print(f"❌ {exc}")
-        print("Para sincronizar: prompt-eval dataset sync [--name NOME | --replace]")
+        print("Para sincronizar manualmente: prompt-eval dataset sync --name NOME [--replace]")
         return 1
 
     print("\n" + "=" * 70)

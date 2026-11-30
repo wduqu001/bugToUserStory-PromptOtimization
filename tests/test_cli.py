@@ -24,3 +24,9 @@ def test_evaluate_defaults_to_small_sample_and_full_flag_runs_all():
 
 def test_dataset_sync_does_not_replace_by_default():
     assert cli.build_parser().parse_args(["dataset", "sync"]).replace is False
+
+
+def test_evaluate_public_pull_needs_explicit_flag():
+    parser = cli.build_parser()
+    assert parser.parse_args(["evaluate", "p"]).trust_public is False
+    assert parser.parse_args(["evaluate", "p", "--trust-public"]).trust_public is True

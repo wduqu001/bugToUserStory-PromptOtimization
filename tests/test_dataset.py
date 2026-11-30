@@ -96,3 +96,12 @@ def test_replace_recreates_dataset(tmp_path):
     assert sync_dataset(client, "name", examples, replace=True) == "replaced"
     client.delete_dataset.assert_called_once_with(dataset_id="ds-1")
     client.create_examples.assert_called_once()
+
+
+def test_default_name_is_derived_from_content_hash(tmp_path):
+    from prompt_evaluation.dataset import default_dataset_name
+
+    a = load_examples(write(tmp_path, [row("x")]))
+    b = load_examples(write(tmp_path, [row("y")]))
+    assert default_dataset_name("proj", content_hash(a)) == f"proj-eval-{content_hash(a)[:8]}"
+    assert default_dataset_name("proj", content_hash(a)) != default_dataset_name("proj", content_hash(b))

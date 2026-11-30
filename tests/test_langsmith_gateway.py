@@ -9,7 +9,7 @@ def test_pull_uses_client_pull_prompt():
     client.pull_prompt.return_value = "template"
 
     assert LangSmithGateway(client).pull("owner/name") == "template"
-    client.pull_prompt.assert_called_once_with("owner/name")
+    client.pull_prompt.assert_called_once_with("owner/name", dangerously_pull_public_prompt=False)
 
 
 def test_push_defaults_to_private():
@@ -32,3 +32,14 @@ def test_push_public_only_when_requested():
     LangSmithGateway(client).push("owner/name", "template", is_public=True)
 
     assert client.push_prompt.call_args.kwargs["is_public"] is True
+
+
+def test_pull_refuses_public_owner_name_unless_trusted():
+    client = MagicMock()
+    gateway = LangSmithGateway(client)
+
+    gateway.pull("owner/name")
+    assert client.pull_prompt.call_args.kwargs.get("dangerously_pull_public_prompt", False) is False
+
+    gateway.pull("owner/name", trust_public=True)
+    assert client.pull_prompt.call_args.kwargs["dangerously_pull_public_prompt"] is True
