@@ -43,3 +43,17 @@ def test_pull_refuses_public_owner_name_unless_trusted():
 
     gateway.pull("owner/name", trust_public=True)
     assert client.pull_prompt.call_args.kwargs["dangerously_pull_public_prompt"] is True
+
+
+def test_pull_prompts_trusts_the_challenge_prompt(monkeypatch):
+    from prompt_evaluation import pull_prompts
+
+    gateway = MagicMock()
+    gateway.return_value.pull.return_value.model_dump.return_value = {}
+    gateway.return_value.pull.return_value.messages = []
+    monkeypatch.setattr(pull_prompts, "LangSmithGateway", gateway)
+    monkeypatch.setattr(pull_prompts, "check_env_vars", lambda _: True)
+
+    pull_prompts.pull_prompts_from_langsmith()
+
+    gateway.return_value.pull.assert_called_once_with(pull_prompts.PROMPT_ID, trust_public=True)

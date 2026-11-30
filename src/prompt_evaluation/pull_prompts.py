@@ -32,7 +32,7 @@ def pull_prompts_from_langsmith():
     logger.info("Starting LangSmith pull for %s", PROMPT_ID)
 
     try:
-        prompt_obj = LangSmithGateway().pull(PROMPT_ID)
+        prompt_obj = LangSmithGateway().pull(PROMPT_ID, trust_public=True)  # the challenge's base prompt (public, owned by leonanluppi)
     except Exception as exc:
         logger.error(f"Error pulling prompt {PROMPT_ID}: {exc}")
         return None
