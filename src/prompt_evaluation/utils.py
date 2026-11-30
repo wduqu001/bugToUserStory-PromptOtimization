@@ -2,7 +2,6 @@
 
 import os
 import yaml
-import json
 import time
 import random
 import threading

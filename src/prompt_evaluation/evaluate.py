@@ -19,14 +19,15 @@ Configure o provider no arquivo .env através da variável LLM_PROVIDER.
 
 import os
 import sys
-import json
-from typing import List, Dict, Any
+from typing import Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
-from langsmith import Client, evaluate
+from langsmith import Client
 from langchain_core.prompts import ChatPromptTemplate
 
+from .dataset import DatasetMismatch, content_hash, load_examples, sync_dataset
 from .langsmith_gateway import LangSmithGateway
+from .runner import run_experiment
 from .utils import (
     check_env_vars,
     format_score,
@@ -41,72 +42,6 @@ load_dotenv()
 
 def get_llm():
     return get_configured_llm(temperature=0)
-
-
-def load_dataset_from_jsonl(jsonl_path: str) -> List[Dict[str, Any]]:
-    examples = []
-
-    try:
-        with open(jsonl_path, 'r', encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line:  # Ignorar linhas vazias
-                    example = json.loads(line)
-                    examples.append(example)
-
-        return examples
-
-    except FileNotFoundError:
-        print(f"❌ Arquivo não encontrado: {jsonl_path}")
-        print("\nCertifique-se de que o arquivo datasets/bug_to_user_story.jsonl existe.")
-        return []
-    except json.JSONDecodeError as e:
-        print(f"❌ Erro ao parsear JSONL: {e}")
-        return []
-    except Exception as e:
-        print(f"❌ Erro ao carregar dataset: {e}")
-        return []
-
-
-def create_evaluation_dataset(client: Client, dataset_name: str, jsonl_path: str) -> str:
-    print(f"Criando dataset de avaliação: {dataset_name}...")
-
-    examples = load_dataset_from_jsonl(jsonl_path)
-
-    if not examples:
-        print("❌ Nenhum exemplo carregado do arquivo .jsonl")
-        return dataset_name
-
-    print(f"   ✓ Carregados {len(examples)} exemplos do arquivo {jsonl_path}")
-
-    try:
-        datasets = client.list_datasets(dataset_name=dataset_name)
-        existing_dataset = None
-
-        for ds in datasets:
-            if ds.name == dataset_name:
-                existing_dataset = ds
-                break
-
-        if existing_dataset:
-            print(f"   ✓ Dataset '{dataset_name}' já existe, usando existente")
-            return dataset_name
-        else:
-            dataset = client.create_dataset(dataset_name=dataset_name)
-
-            for example in examples:
-                client.create_example(
-                    dataset_id=dataset.id,
-                    inputs=example["inputs"],
-                    outputs=example["outputs"]
-                )
-
-            print(f"   ✓ Dataset criado com {len(examples)} exemplos")
-            return dataset_name
-
-    except Exception as e:
-        print(f"   ⚠️  Erro ao criar dataset: {e}")
-        return dataset_name
 
 
 def pull_prompt_from_langsmith(prompt_name: str) -> ChatPromptTemplate:
@@ -251,7 +186,8 @@ def evaluate_prompt(
 def run_official_evaluation(
     prompt_name: str,
     dataset_name: str,
-    client: Client
+    client: Client,
+    dataset_hash: str,
 ) -> Dict[str, float]:
     """
     Substituição do evaluate_prompt usando a função oficial do LangSmith.
@@ -264,55 +200,15 @@ def run_official_evaluation(
     llm = get_llm()
     chain = prompt_template | llm
 
-    def predict(inputs: dict):
-        # Chama o seu modelo usando os inputs do dataset
-        response = invoke_with_throttle_retry(
-            lambda: chain.invoke(inputs),
-            context=f"eval_{prompt_name}"
-        )
-        return {"output": response.content}
-
-    # 2. Wrappers para as suas métricas do metrics.py
-    def create_evaluator(name, metric_fn):
-        def evaluator(run, example):
-            question = example.inputs.get("Inputs", "")
-            answer = run.outputs.get("output", "")
-            reference = example.outputs.get("Reference Outputs", "")
-            
-            # Executa a sua lógica do metrics.py
-            result = metric_fn(question, answer, reference)
-            
-            return {
-                "key": name,
-                "score": result.get("score", 0),
-                "comment": result.get("reasoning", "")
-            }
-        return evaluator
-
-    # Lista de todos os seus avaliadores customizados
-    from .metrics import (
-        evaluate_f1_score, evaluate_clarity, evaluate_precision,
-        evaluate_tone_score, evaluate_acceptance_criteria_score,
-        evaluate_user_story_format_score, evaluate_completeness_score
-    )
-
-    evaluators = [
-        create_evaluator("f1_score", evaluate_f1_score),
-        create_evaluator("clarity", evaluate_clarity),
-        create_evaluator("precision", evaluate_precision),
-        create_evaluator("tone", evaluate_tone_score),
-        create_evaluator("acceptance_criteria", evaluate_acceptance_criteria_score),
-        create_evaluator("user_story_format", evaluate_user_story_format_score),
-        create_evaluator("completeness", evaluate_completeness_score),
-    ]
-
-    # 3. Execução do Experimento
-    experiment_results = evaluate(
-        predict,
-        data=dataset_name,
-        evaluators=evaluators,
-        experiment_prefix=prompt_name,
-        client=client
+    # 2. Experimento oficial: o target e os avaliadores leem bug_report/reference
+    experiment_results = run_experiment(
+        client,
+        chain,
+        prompt_name=prompt_name,
+        dataset_name=dataset_name,
+        model=os.getenv("LLM_MODEL", "unknown"),
+        dataset_hash=dataset_hash,
+        limit=None,
     )
 
     # 4. Extração de médias para manter compatibilidade com display_results()
@@ -401,7 +297,14 @@ def main():
         return 1
 
     dataset_name = f"{project_name}-eval"
-    create_evaluation_dataset(client, dataset_name, jsonl_path)
+    try:
+        examples = load_examples(jsonl_path)
+        dataset_hash = content_hash(examples)
+        print(f"Dataset '{dataset_name}': {sync_dataset(client, dataset_name, examples)}")
+    except (ValueError, DatasetMismatch) as exc:
+        print(f"❌ {exc}")
+        print("Para sincronizar: prompt-eval dataset sync [--name NOME | --replace]")
+        return 1
 
     print("\n" + "=" * 70)
     print("PROMPTS PARA AVALIAR")
@@ -423,7 +326,7 @@ def main():
 
         try:
             # scores = evaluate_prompt(prompt_name, dataset_name, client)
-            scores = run_official_evaluation(prompt_name, dataset_name, client)
+            scores = run_official_evaluation(prompt_name, dataset_name, client, dataset_hash)
 
             passed = display_results(prompt_name, scores)
             all_passed = all_passed and passed
