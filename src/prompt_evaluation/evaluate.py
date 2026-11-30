@@ -229,11 +229,24 @@ def run_official_evaluation(
         "clarity": aggregate.get("clarity", 0),
         "precision": aggregate.get("precision", 0),
         "tone": aggregate.get("tone", 0),
+        "acceptance_criteria": aggregate.get("acceptance_criteria", 0),
+        "user_story_format": aggregate.get("user_story_format", 0),
+        "completeness": aggregate.get("completeness", 0),
         "helpfulness": (aggregate.get("clarity", 0) + aggregate.get("precision", 0)) / 2,
         "correctness": (aggregate.get("f1_score", 0) + aggregate.get("precision", 0)) / 2
     }
 
     return scores
+
+APPROVAL_THRESHOLD = 0.9
+APPROVAL_METRICS = ("tone", "acceptance_criteria", "user_story_format", "completeness")
+
+
+def check_approval(scores: Dict[str, float]) -> tuple[bool, list]:
+    """The challenge requires every one of the four criteria metrics to reach the threshold."""
+    failing = [m for m in APPROVAL_METRICS if scores.get(m, 0) < APPROVAL_THRESHOLD]
+    return (not failing, failing)
+
 
 def display_results(prompt_name: str, scores: Dict[str, float]) -> bool:
     print("\n" + "=" * 50)
@@ -249,19 +262,23 @@ def display_results(prompt_name: str, scores: Dict[str, float]) -> bool:
     print(f"  - Clarity: {format_score(scores['clarity'], threshold=0.9)}")
     print(f"  - Precision: {format_score(scores['precision'], threshold=0.9)}")
 
-    average_score = sum(scores.values()) / len(scores)
+    print("\nCritérios de aprovação (todos >= 0.9):")
+    for metric in APPROVAL_METRICS:
+        print(f"  - {metric}: {format_score(scores.get(metric, 0), threshold=APPROVAL_THRESHOLD)}")
+
+    average_score = sum(scores.get(m, 0) for m in APPROVAL_METRICS) / len(APPROVAL_METRICS)
 
     print("\n" + "-" * 50)
     print(f"📊 MÉDIA GERAL: {average_score:.4f}")
     print("-" * 50)
 
-    passed = average_score >= 0.9
+    passed, failing = check_approval(scores)
 
     if passed:
-        print("\n✅ STATUS: APROVADO (média >= 0.9)")
+        print("\n✅ STATUS: APROVADO (as 4 métricas >= 0.9)")
     else:
-        print("\n❌ STATUS: REPROVADO (média < 0.9)")
-        print(f"⚠️  Média atual: {average_score:.4f} | Necessário: 0.9000")
+        print(f"\n❌ STATUS: REPROVADO (abaixo de 0.9: {', '.join(failing)})")
+        print(f"⚠️  Média das 4 métricas: {average_score:.4f}")
 
     return passed
 
@@ -366,7 +383,7 @@ def main():
     print(f"Reprovados: {sum(1 for r in results_summary if not r['passed'])}\n")
 
     if all_passed:
-        print("✅ Todos os prompts atingiram média >= 0.9!")
+        print("✅ Todos os prompts atingiram >= 0.9 nas 4 métricas!")
         print("\n✓ Confira os resultados em:")
         print(f"  https://smith.langchain.com/projects/{project_name}")
         print("\nPróximos passos:")
@@ -375,7 +392,7 @@ def main():
         print("3. Faça commit e push para o GitHub")
         return 0
     else:
-        print("⚠️  Alguns prompts não atingiram média >= 0.9")
+        print("⚠️  Alguns prompts não atingiram >= 0.9 em todas as 4 métricas")
         print("\nPróximos passos:")
         print("1. Refatore os prompts com score baixo")
         print("2. Faça push novamente: python src/push_prompts.py")
