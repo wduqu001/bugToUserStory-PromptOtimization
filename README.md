@@ -1,4 +1,64 @@
-# Bug to User Story — Prompt Otimizado v2
+# Bug → User Story: Prompt Engineering with LangChain & LangSmith
+
+[![CI](https://github.com/wduqu001/bugToUserStory-PromptOtimization/actions/workflows/ci.yml/badge.svg)](https://github.com/wduqu001/bugToUserStory-PromptOtimization/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![LangChain](https://img.shields.io/badge/LangChain-1.x-green)
+
+A prompt-engineering project: take a weak public prompt that turns bug reports into user stories, optimize it with
+advanced prompting techniques, publish it to the LangSmith Prompt Hub, and **measure the result with custom
+LLM-as-judge metrics** on a 20-example dataset.
+
+*(Project written in Portuguese for an MBA challenge; the summary below is in English. The detailed sections that follow keep the challenge's Portuguese headings.)*
+
+## At a glance
+
+| | |
+|---|---|
+| **Problem** | Bug reports are noisy; a good user story needs a persona, testable acceptance criteria and the bug's exact facts. |
+| **Approach** | Role prompting, chain of thought, few-shot (5 examples), skeleton of thought and constraint prompting, refined over 6 evaluation-driven iterations. |
+| **Result** | Mean score 0.82 → 0.96 over 7 metrics (20 examples, `gemini-2.5-flash`). The four challenge criteria (tone, acceptance criteria, user story format, completeness) are 0.95–0.98; F1 is 0.84. Measured with the pipeline *before* the modernization below. |
+| **Engineering** | Offline-first validation (`prompt-eval validate`), 66 unit tests that need no API keys, locked dependencies with `uv`, CI without secrets, paid LangSmith runs only on explicit opt-in. |
+
+## What this project demonstrates
+
+- **Evaluation-driven prompt design:** each iteration starts from a judge's low score and a concrete failure (duplicated sections, altered numbers, generic webhook criteria), not from intuition. See *Iterações de Otimização*.
+- **LLM-as-judge done carefully:** structured judge outputs (Pydantic, bounded scores) instead of parsing JSON text; rate-limit-only retries; F1 computed deterministically from precision and recall.
+- **Migration and safe defaults:** moved from LangChain 0.3 (`langchain.hub`, removed in 1.x) to `langsmith.Client`; private-by-default pushes; content-hash dataset names so existing experiments are never overwritten; public prompt pulls require explicit trust because the SDK deserializes them.
+- **Bugs found and fixed with a failing test first:** evaluators that read dataset keys that did not exist, an approval gate that ignored three of the four required metrics, a failed pull that overwrote saved files. Each is its own commit.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Hub[("LangSmith Prompt Hub<br/>v1 base prompt")] -->|pull| Local["prompts/*.yml<br/>(validated offline)"]
+    Local -->|push v2| Hub
+    Hub -->|pull v2| Run["Experiment runner<br/>langsmith.evaluate"]
+    DS[("datasets/*.jsonl<br/>20 examples")] -->|hash-named sync| Run
+    Run --> J["7 LLM-as-judge metrics<br/>(structured outputs)"]
+    J --> Dash["LangSmith dashboard<br/>+ pass/fail on 4 criteria"]
+```
+
+```
+src/prompt_evaluation/   package: gateway, dataset, prompt contracts, judges, runner, CLI
+src/*.py                 thin entry points kept for the challenge (python src/evaluate.py)
+prompts/                 v1 (original) and v2 (optimized) prompt YAML
+datasets/                evaluation dataset (JSONL, not modified)
+tests/                   offline unit and contract tests
+```
+
+## Quick start (no API keys needed)
+
+```bash
+git clone https://github.com/wduqu001/bugToUserStory-PromptOtimization.git
+cd bugToUserStory-PromptOtimization
+uv sync --all-groups
+uv run prompt-eval validate   # prompts, dataset and template rendering, offline
+uv run pytest                 # unit tests, offline
+```
+
+Live commands (pull, push, evaluate) use your `.env` credentials and paid models; see *Execução com uv* below.
+
+---
 
 ## Técnicas Aplicadas (Fase 2)
 
@@ -86,7 +146,7 @@ O passo 6 (revisão anti-duplicação) foi adicionado após feedbacks de avalia�
 
 - **Prompt otimizado (v2) no LangSmith Hub:** https://smith.langchain.com/hub/wduqu001/bug_to_user_story_v2
 - **Dataset de avaliação no LangSmith:** https://smith.langchain.com/public/b49bebf7-0a17-472b-aa7f-9df5c0ffac8b/d
-- **Repositório GitHub:** https://github.com/wduqu001/ia-pull-evaluation-prompt
+- **Repositório GitHub:** https://github.com/wduqu001/bugToUserStory-PromptOtimization
 
 ### Comparativo v1 vs v2
 
@@ -123,7 +183,7 @@ O passo 6 (revisão anti-duplicação) foi adicionado após feedbacks de avalia�
 
 ### Pré-requisitos
 
-- Python 3.9+
+- Python 3.11+ (3.12 pinned for uv)
 - Conta no LangSmith com API Key
 - API Key da OpenAI ou Google Gemini
 
@@ -131,8 +191,8 @@ O passo 6 (revisão anti-duplicação) foi adicionado após feedbacks de avalia�
 
 ```bash
 # Clonar o repositório
-git clone https://github.com/wduqu001/ia-pull-evaluation-prompt.git
-cd ia-pull-evaluation-prompt
+git clone https://github.com/wduqu001/bugToUserStory-PromptOtimization.git
+cd bugToUserStory-PromptOtimization
 
 # Criar e ativar ambiente virtual
 python3 -m venv venv
@@ -192,7 +252,7 @@ uv run prompt-eval evaluate bug_to_user_story_v2 --full   # all 20 examples
 
 ## Alterações sobre o código inicial fornecido
 
-1. **Bug técnico (`metrics.py`):** `extract_json_from_response` agora remove markdown code fences (`` ```json...``` ``) antes de parsear. Isso resolve o F1:0.00 no exemplo 1 onde precision=1.0 e recall=1.0 estavam sendo descartados.
+1. **Bug técnico (`metrics.py`, substituído pela saída estruturada; ver Modernização):** `extract_json_from_response` agora remove markdown code fences (`` ```json...``` ``) antes de parsear. Isso resolve o F1:0.00 no exemplo 1 onde precision=1.0 e recall=1.0 estavam sendo descartados.
 2. **Novo método de avaliação:** Criado `run_official_evaluation()` para registrar avaliadores e experimentos no dashboard do LangSmith.
 
 ---
