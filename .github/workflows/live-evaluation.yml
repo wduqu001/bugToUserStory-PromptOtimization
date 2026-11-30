@@ -1,0 +1,33 @@
+name: Live LangSmith evaluation
+
+# Manual only: calls paid models and writes to LangSmith. Never runs on pull requests.
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Hub identifier, e.g. owner/bug_to_user_story_v2"
+        required: true
+      full:
+        description: "Evaluate the whole dataset instead of a small sample"
+        type: boolean
+        default: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    env:
+      LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      EVAL_MODEL: ${{ vars.EVAL_MODEL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      PROMPT: ${{ inputs.prompt }}
+      FULL: ${{ inputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync --locked
+      - run: |
+          if [ "$FULL" = "true" ]; then uv run prompt-eval evaluate "$PROMPT" --full; else uv run prompt-eval evaluate "$PROMPT"; fi

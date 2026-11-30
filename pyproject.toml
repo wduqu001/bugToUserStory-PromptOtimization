@@ -29,3 +29,6 @@ packages = ["src/prompt_evaluation"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

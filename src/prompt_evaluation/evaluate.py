@@ -48,7 +48,7 @@ def pull_prompt_from_langsmith(prompt_name: str) -> ChatPromptTemplate:
     try:
         print(f"   Puxando prompt do LangSmith Hub: {prompt_name}")
         prompt = LangSmithGateway().pull(prompt_name)
-        print(f"   ✓ Prompt carregado com sucesso")
+        print("   ✓ Prompt carregado com sucesso")
         return prompt
 
     except Exception as e:
@@ -62,15 +62,15 @@ def pull_prompt_from_langsmith(prompt_name: str) -> ChatPromptTemplate:
             print("⚠️  O prompt não foi encontrado no LangSmith Hub.\n")
             print("AÇÕES NECESSÁRIAS:")
             print("1. Verifique se você já fez push do prompt otimizado:")
-            print(f"   python src/push_prompts.py")
+            print("   python src/push_prompts.py")
             print()
             print("2. Confirme se o prompt foi publicado com sucesso em:")
-            print(f"   https://smith.langchain.com/prompts")
+            print("   https://smith.langchain.com/prompts")
             print()
             print(f"3. Certifique-se de que o nome do prompt está correto: '{prompt_name}'")
             print()
             print("4. Se você alterou o prompt no YAML, refaça o push:")
-            print(f"   python src/push_prompts.py")
+            print("   python src/push_prompts.py")
         else:
             print(f"Erro técnico: {e}\n")
             print("Verifique:")
@@ -258,9 +258,9 @@ def display_results(prompt_name: str, scores: Dict[str, float]) -> bool:
     passed = average_score >= 0.9
 
     if passed:
-        print(f"\n✅ STATUS: APROVADO (média >= 0.9)")
+        print("\n✅ STATUS: APROVADO (média >= 0.9)")
     else:
-        print(f"\n❌ STATUS: REPROVADO (média < 0.9)")
+        print("\n❌ STATUS: REPROVADO (média < 0.9)")
         print(f"⚠️  Média atual: {average_score:.4f} | Necessário: 0.9000")
 
     return passed
@@ -367,7 +367,7 @@ def main():
 
     if all_passed:
         print("✅ Todos os prompts atingiram média >= 0.9!")
-        print(f"\n✓ Confira os resultados em:")
+        print("\n✓ Confira os resultados em:")
         print(f"  https://smith.langchain.com/projects/{project_name}")
         print("\nPróximos passos:")
         print("1. Documente o processo no README.md")
