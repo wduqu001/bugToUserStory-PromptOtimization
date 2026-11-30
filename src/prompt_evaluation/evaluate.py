@@ -98,7 +98,7 @@ def evaluate_prompt_on_example(
             lambda: chain.invoke(inputs),
             context="evaluate_prompt_on_example"
         )
-        answer = response.content
+        answer = response.text
 
         reference = outputs.get("reference", "") if isinstance(outputs, dict) else ""
 

@@ -206,6 +206,7 @@ def _is_rate_limit_error(error: Exception) -> bool:
         "rate_limit",
         "resource_exhausted",
         "quota exceeded",
+        "overloaded",
     ]
     return any(marker in text for marker in markers)
 
