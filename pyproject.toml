@@ -1,0 +1,25 @@
+[project]
+name = "prompt-evaluation"
+version = "0.2.0"
+description = "Pull, optimize and evaluate prompts with LangChain and LangSmith"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain>=1.4,<2",
+    "langchain-core>=1.4,<2",
+    "langsmith>=0.8,<1",
+    "langchain-openai",
+    "langchain-google-genai",
+    "pydantic>=2",
+    "PyYAML",
+    "python-dotenv",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-mock", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
