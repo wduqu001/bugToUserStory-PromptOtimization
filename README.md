@@ -237,6 +237,18 @@ uv run prompt-eval evaluate bug_to_user_story_v2 --full   # all 20 examples
 # owner/name identifiers need --trust-public (the SDK deserializes the prompt)
 ```
 
+### Providers and models
+
+Set `LLM_PROVIDER` in `.env` to `openai`, `google` or `anthropic` (plus that provider's API key). `LLM_MODEL` writes the user stories and `EVAL_MODEL` judges them; leave them empty to use the provider's defaults:
+
+| Provider | `LLM_MODEL` (target) | `EVAL_MODEL` (judge) |
+|---|---|---|
+| `openai` | `gpt-6-luna` | `gpt-6.2-sol` |
+| `google` | `gemini-3.5-flash-lite` | `gemini-3.8-flash` |
+| `anthropic` | `claude-haiku-5-5` | `claude-sonnet-5-5` |
+
+Temperature is not sent to any provider: the newer models reject or ignore custom values, so judging is no longer pinned to temperature 0. Model IDs were taken from each provider's model pages on 2026-11-30; check them before relying on a default. The scores in *Resultados Finais* were produced with `gemini-2.5-flash`; re-run `prompt-eval evaluate ... --full` to measure any of the models above.
+
 `requirements.txt` is generated from the lock (`uv export --no-dev --no-hashes --no-emit-project`) so the `pip install -r requirements.txt` flow keeps working. `python src/*.py` entry points are kept and call the same package.
 
 ---
