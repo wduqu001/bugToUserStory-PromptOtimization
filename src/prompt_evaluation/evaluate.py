@@ -24,9 +24,9 @@ from typing import List, Dict, Any
 from pathlib import Path
 from dotenv import load_dotenv
 from langsmith import Client, evaluate
-from langchain import hub
 from langchain_core.prompts import ChatPromptTemplate
 
+from .langsmith_gateway import LangSmithGateway
 from .utils import (
     check_env_vars,
     format_score,
@@ -112,7 +112,7 @@ def create_evaluation_dataset(client: Client, dataset_name: str, jsonl_path: str
 def pull_prompt_from_langsmith(prompt_name: str) -> ChatPromptTemplate:
     try:
         print(f"   Puxando prompt do LangSmith Hub: {prompt_name}")
-        prompt = hub.pull(prompt_name)
+        prompt = LangSmithGateway().pull(prompt_name)
         print(f"   ✓ Prompt carregado com sucesso")
         return prompt
 

@@ -15,9 +15,9 @@ import sys
 from typing import Any
 
 from dotenv import load_dotenv
-from langchain import hub
 from langchain_core.prompts import ChatPromptTemplate
 
+from .langsmith_gateway import LangSmithGateway
 from .utils import load_yaml, check_env_vars, print_section_header
 
 load_dotenv()
@@ -155,11 +155,11 @@ def push_prompt_to_langsmith(prompt_name: str, prompt_data: dict) -> bool:
         prompt_template = build_chat_prompt_template(prompt_data)
         description, tags = build_push_metadata(prompt_data)
 
-        push_url = hub.push(
-            repo_full_name=repo_full_name,
-            object=prompt_template,
-            new_repo_is_public=True,
-            new_repo_description=description,
+        push_url = LangSmithGateway().push(
+            repo_full_name,
+            prompt_template,
+            is_public=True,  # the challenge requires the v2 prompt to be public
+            description=description,
             tags=tags,
         )
 

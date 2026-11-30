@@ -7,8 +7,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from dotenv import load_dotenv
-from langchain import hub
 
+from .langsmith_gateway import LangSmithGateway
 from .utils import check_env_vars, print_section_header, save_yaml
 
 load_dotenv()
@@ -32,7 +32,7 @@ def pull_prompts_from_langsmith():
     logger.info("Starting LangSmith pull for %s", PROMPT_ID)
 
     try:
-        prompt_obj = hub.pull(PROMPT_ID)
+        prompt_obj = LangSmithGateway().pull(PROMPT_ID)
     except Exception as exc:
         logger.error(f"Error pulling prompt {PROMPT_ID}: {exc}")
         return None
