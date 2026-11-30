@@ -51,3 +51,25 @@ def test_unknown_provider_lists_all_three(monkeypatch):
     configure(monkeypatch, "nope")
     with pytest.raises(ValueError, match="openai.*google.*anthropic"):
         utils.get_llm()
+
+
+def model_of(llm):
+    return getattr(llm, "model_name", None) or llm.model
+
+
+@pytest.mark.parametrize("provider, key_env, target, judge", [
+    ("openai", "OPENAI_API_KEY", "gpt-6-luna", "gpt-6.2-sol"),
+    ("google", "GOOGLE_API_KEY", "gemini-3.5-flash-lite", "gemini-3.8-flash"),
+    ("anthropic", "ANTHROPIC_API_KEY", "claude-haiku-5-5", "claude-sonnet-5-5"),
+])
+def test_each_provider_defaults_to_its_own_current_models(monkeypatch, provider, key_env, target, judge):
+    configure(monkeypatch, provider, **{key_env: "k"})
+
+    assert utils.resolve_models() == (provider, target, judge)
+    assert model_of(utils.get_llm()) == target
+    assert model_of(utils.get_eval_llm()) == judge
+
+
+def test_explicit_env_models_override_defaults(monkeypatch):
+    configure(monkeypatch, "anthropic", LLM_MODEL="a", EVAL_MODEL="b")
+    assert utils.resolve_models() == ("anthropic", "a", "b")

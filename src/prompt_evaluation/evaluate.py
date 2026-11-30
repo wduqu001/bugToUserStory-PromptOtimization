@@ -11,8 +11,9 @@ Este script:
 7. Exibe resumo no terminal
 
 Suporta múltiplos providers de LLM:
-- OpenAI (gpt-4o para avaliação, gpt-4o-mini)
-- Google Gemini (gemini-2.5-flash)
+- OpenAI (gpt-6-luna, gpt-6.2-sol para avaliação)
+- Google Gemini (gemini-3.5-flash-lite, gemini-3.8-flash para avaliação)
+- Anthropic Claude (claude-haiku-5-5, claude-sonnet-5-5 para avaliação)
 
 Configure o provider no arquivo .env através da variável LLM_PROVIDER.
 """
@@ -34,6 +35,7 @@ from .utils import (
     print_section_header,
     get_llm as get_configured_llm,
     get_project_name,
+    resolve_models,
     invoke_with_throttle_retry,
 )
 from .metrics import evaluate_f1_score, evaluate_clarity, evaluate_precision
@@ -287,9 +289,7 @@ def display_results(prompt_name: str, scores: Dict[str, float]) -> bool:
 def main():
     print_section_header("AVALIAÇÃO DE PROMPTS OTIMIZADOS")
 
-    provider = os.getenv("LLM_PROVIDER", "openai")
-    llm_model = os.getenv("LLM_MODEL", "gpt-4o-mini")
-    eval_model = os.getenv("EVAL_MODEL", "gpt-4o")
+    provider, llm_model, eval_model = resolve_models()
 
     print(f"Provider: {provider}")
     print(f"Modelo Principal: {llm_model}")

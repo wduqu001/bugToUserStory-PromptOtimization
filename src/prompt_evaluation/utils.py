@@ -135,6 +135,22 @@ def validate_prompt_structure(prompt_data: Dict[str, Any]) -> tuple[bool, list]:
     return (len(errors) == 0, errors)
 
 
+DEFAULT_MODELS = {  # provider -> (target model, judge model)
+    "openai": ("gpt-6-luna", "gpt-6.2-sol"),
+    "google": ("gemini-3.5-flash-lite", "gemini-3.8-flash"),
+    "anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5"),
+}
+
+
+def resolve_models() -> tuple[str, str, str]:
+    """Return (provider, target model, judge model) from the environment or the provider's defaults."""
+    provider = os.getenv("LLM_PROVIDER", "openai").lower()
+    if provider == "gemini":
+        provider = "google"
+    default_target, default_judge = DEFAULT_MODELS.get(provider, (None, None))
+    return provider, os.getenv("LLM_MODEL") or default_target, os.getenv("EVAL_MODEL") or default_judge
+
+
 ANTHROPIC_MAX_TOKENS = 8192  # ChatAnthropic defaults to 128000, which needs streaming
 
 
@@ -144,8 +160,8 @@ def get_llm(model: Optional[str] = None):
     No sampling parameters are sent: the newer OpenAI, Gemini and Claude models
     reject or ignore custom temperature values.
     """
-    provider = os.getenv('LLM_PROVIDER', 'openai').lower()
-    model_name = model or os.getenv('LLM_MODEL', 'gpt-4o-mini')
+    provider, default_model, _ = resolve_models()
+    model_name = model or default_model
 
     if provider == 'openai':
         from langchain_openai import ChatOpenAI
@@ -192,8 +208,7 @@ def get_llm(model: Optional[str] = None):
 
 def get_eval_llm():
     """Return an evaluation-specific LLM instance using EVAL_MODEL."""
-    eval_model = os.getenv('EVAL_MODEL', 'gpt-4o')
-    return get_llm(model=eval_model)
+    return get_llm(model=resolve_models()[2])
 
 
 def _is_rate_limit_error(error: Exception) -> bool:
