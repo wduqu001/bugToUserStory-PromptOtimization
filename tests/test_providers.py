@@ -40,9 +40,11 @@ def test_eval_llm_uses_eval_model(monkeypatch):
 
 @pytest.mark.parametrize("provider, key_env, model", [
     ("openai", "OPENAI_API_KEY", "gpt-6-luna"),
+    ("openai", "OPENAI_API_KEY", "gpt-4o-mini"),
     ("google", "GOOGLE_API_KEY", "gemini-3.8-flash"),
+    ("google", "GOOGLE_API_KEY", "gemini-2.5-flash"),  # the class defaults older models to 0.7
 ])
-def test_other_providers_no_longer_send_temperature(monkeypatch, provider, key_env, model):
+def test_other_providers_do_not_send_temperature(monkeypatch, provider, key_env, model):
     configure(monkeypatch, provider, LLM_MODEL=model, **{key_env: "k"})
     assert utils.get_llm().temperature is None
 

@@ -185,7 +185,8 @@ def get_llm(model: Optional[str] = None):
                 "Get one at: https://aistudio.google.com/app/apikey"
             )
 
-        return ChatGoogleGenerativeAI(model=model_name, google_api_key=api_key)
+        # temperature=None is explicit: the class otherwise defaults pre-Gemini-3 models to 0.7
+        return ChatGoogleGenerativeAI(model=model_name, google_api_key=api_key, temperature=None)
 
     elif provider == 'anthropic':
         from langchain_anthropic import ChatAnthropic
@@ -194,7 +195,7 @@ def get_llm(model: Optional[str] = None):
         if not api_key:
             raise ValueError(
                 "ANTHROPIC_API_KEY not configured in the .env file.\n"
-                "Get one at: https://platform.claude.com/settings/keys"
+                "Create an API key in the Claude Console."
             )
 
         return ChatAnthropic(model=model_name, api_key=api_key, max_tokens=ANTHROPIC_MAX_TOKENS)
