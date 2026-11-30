@@ -128,24 +128,6 @@ def validate_prompt_structure(prompt_data: Dict[str, Any]) -> tuple[bool, list]:
     return (len(errors) == 0, errors)
 
 
-def extract_json_from_response(response_text: str) -> Optional[Dict[str, Any]]:
-    """Extract JSON from an LLM response that may include surrounding text."""
-    try:
-        return json.loads(response_text)
-    except json.JSONDecodeError:
-        start = response_text.find('{')
-        end = response_text.rfind('}') + 1
-
-        if start != -1 and end > start:
-            try:
-                json_str = response_text[start:end]
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-
-    return None
-
-
 def get_llm(model: Optional[str] = None, temperature: float = 0.0):
     """Return a configured LLM instance based on the provider."""
     provider = os.getenv('LLM_PROVIDER', 'openai').lower()

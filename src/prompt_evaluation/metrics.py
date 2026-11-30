@@ -23,13 +23,11 @@ Configure o provider no arquivo .env através da variável LLM_PROVIDER.
 """
 
 import os
-import json
-import re
 from typing import Dict, Any
 from dotenv import load_dotenv
-from langchain_core.messages import SystemMessage, HumanMessage
 
-from .utils import get_eval_llm, invoke_with_throttle_retry
+from .judging import F1Result, JudgeResult, judge
+from .utils import get_eval_llm
 
 load_dotenv()
 
@@ -40,48 +38,6 @@ def get_evaluator_llm():
     Suporta OpenAI e Google Gemini baseado no .env
     """
     return get_eval_llm(temperature=0)
-
-
-def extract_json_from_response(response_text: str) -> Dict[str, Any]:
-    """
-    Extrai JSON de uma resposta de LLM que pode conter texto adicional.
-    """
-    # Remover markdown code fences (```json ... ``` ou ``` ... ```)
-    cleaned = response_text.strip()
-    cleaned = re.sub(r'^```(?:json)?\s*\n?', '', cleaned)
-    cleaned = re.sub(r'\n?```\s*$', '', cleaned)
-    cleaned = cleaned.strip()
-
-    try:
-        return json.loads(cleaned)
-    except json.JSONDecodeError:
-        pass
-
-    try:
-        # Tentar parsear o texto original diretamente
-        return json.loads(response_text)
-    except json.JSONDecodeError:
-        pass
-
-    # Tentar encontrar JSON no meio do texto
-    start = cleaned.find('{')
-    end = cleaned.rfind('}') + 1
-
-    if start != -1 and end > start:
-        try:
-            json_str = cleaned[start:end]
-            return json.loads(json_str)
-        except json.JSONDecodeError:
-            # Tentar corrigir JSON truncado ou com newlines no reasoning
-            try:
-                json_str = re.sub(r'[\n\r]+', ' ', json_str)
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-
-    # Se não conseguir extrair, retornar valores default
-    print(f"⚠️  Não foi possível extrair JSON da resposta: {response_text[:200]}...")
-    return {"score": 0.0, "reasoning": "Erro ao processar resposta"}
 
 
 def evaluate_f1_score(question: str, answer: str, reference: str) -> Dict[str, Any]:
@@ -148,11 +104,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_f1_score"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, F1Result, context="evaluate_f1_score").model_dump()
 
         precision = float(result.get("precision", 0.0))
         recall = float(result.get("recall", 0.0))
@@ -248,11 +200,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_clarity"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, JudgeResult, context="evaluate_clarity").model_dump()
 
         score = float(result.get("score", 0.0))
 
@@ -338,11 +286,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_precision"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, JudgeResult, context="evaluate_precision").model_dump()
 
         score = float(result.get("score", 0.0))
 
@@ -426,11 +370,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_tone_score"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, JudgeResult, context="evaluate_tone_score").model_dump()
 
         score = float(result.get("score", 0.0))
 
@@ -517,11 +457,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_acceptance_criteria_score"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, JudgeResult, context="evaluate_acceptance_criteria_score").model_dump()
 
         score = float(result.get("score", 0.0))
 
@@ -610,11 +546,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_user_story_format_score"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, JudgeResult, context="evaluate_user_story_format_score").model_dump()
 
         score = float(result.get("score", 0.0))
 
@@ -713,11 +645,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 
     try:
         llm = get_evaluator_llm()
-        response = invoke_with_throttle_retry(
-            lambda: llm.invoke([HumanMessage(content=evaluator_prompt)]),
-            context="evaluate_completeness_score"
-        )
-        result = extract_json_from_response(response.content)
+        result = judge(llm, evaluator_prompt, JudgeResult, context="evaluate_completeness_score").model_dump()
 
         score = float(result.get("score", 0.0))
 
