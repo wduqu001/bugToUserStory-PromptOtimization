@@ -75,3 +75,14 @@ def test_each_provider_defaults_to_its_own_current_models(monkeypatch, provider,
 def test_explicit_env_models_override_defaults(monkeypatch):
     configure(monkeypatch, "anthropic", LLM_MODEL="a", EVAL_MODEL="b")
     assert utils.resolve_models() == ("anthropic", "a", "b")
+
+
+def test_empty_model_variables_fall_back_to_the_provider_defaults(monkeypatch):
+    # .env.example ships LLM_MODEL= and EVAL_MODEL= empty so that LLM_PROVIDER alone selects everything
+    configure(monkeypatch, "openai", LLM_MODEL="", EVAL_MODEL="")
+    assert utils.resolve_models() == ("openai", "gpt-6-luna", "gpt-6.2-sol")
+
+
+def test_provider_name_is_case_insensitive_and_gemini_is_an_alias(monkeypatch):
+    configure(monkeypatch, "Gemini")
+    assert utils.resolve_models() == ("google", "gemini-3.5-flash-lite", "gemini-3.8-flash")
