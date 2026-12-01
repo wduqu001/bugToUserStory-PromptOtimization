@@ -41,7 +41,7 @@ def build_target(chain, prompt_name: str):
         response = invoke_with_throttle_retry(
             lambda: chain.invoke(inputs), context=f"eval_{prompt_name}"
         )
-        return {"output": response.content}
+        return {"output": response.text}
 
     return target
 

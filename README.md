@@ -237,6 +237,18 @@ uv run prompt-eval evaluate bug_to_user_story_v2 --full   # all 20 examples
 # owner/name identifiers need --trust-public (the SDK deserializes the prompt)
 ```
 
+### Providers and models
+
+Set `LLM_PROVIDER` in `.env` to `openai`, `google` or `anthropic` (plus that provider's API key). `LLM_MODEL` writes the user stories and `EVAL_MODEL` judges them; leave them empty to use the provider's defaults:
+
+| Provider | `LLM_MODEL` (target) | `EVAL_MODEL` (judge) |
+|---|---|---|
+| `openai` | `gpt-6-luna` | `gpt-6.2-sol` |
+| `google` | `gemini-3.5-flash-lite` | `gemini-3.8-flash` |
+| `anthropic` | `claude-haiku-5-5` | `claude-sonnet-5-5` |
+
+Temperature is no longer sent to any provider, so judging and generation use each provider's default instead of the earlier fixed 0. Reasons: Claude 5.x models accept only default sampling, OpenAI's GPT-6 migration guide says to omit `temperature` (stated for Sol and Astra; not stated for Luna), and Google's Gemini 4 Hydrogen page removes it (not stated for `gemini-3.8-flash` or `gemini-3.5-flash-lite`). Model IDs and prices come from the OpenAI and Google model pages as read on 2026-11-30 and from the Claude API model table; none was checked against a provider's model-list endpoint, so confirm an ID before relying on a default. The scores in *Resultados Finais* were produced with `gemini-2.5-flash`; re-run `prompt-eval evaluate ... --full` to measure any of the models above.
+
 `requirements.txt` is generated from the lock (`uv export --no-dev --no-hashes --no-emit-project`) so the `pip install -r requirements.txt` flow keeps working. `python src/*.py` entry points are kept and call the same package.
 
 ---

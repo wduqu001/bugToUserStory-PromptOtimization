@@ -20,5 +20,9 @@ class F1Result(BaseModel):
 
 
 def judge(llm, prompt: str, result_model: Type[R], context: str) -> R:
-    structured = llm.with_structured_output(result_model)
+    from langchain_anthropic import ChatAnthropic
+
+    # Claude 5.5 rejects forced tool calls, and the fallback only works if the model chooses to call the tool.
+    kwargs = {"method": "json_schema"} if isinstance(llm, ChatAnthropic) else {}
+    structured = llm.with_structured_output(result_model, **kwargs)
     return invoke_with_throttle_retry(lambda: structured.invoke(prompt), context=context)

@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2",
     "PyYAML",
     "python-dotenv",
+    "langchain-anthropic>=1.7,<2",
 ]
 
 [dependency-groups]

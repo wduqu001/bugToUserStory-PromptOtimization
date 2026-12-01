@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+from langchain_core.messages import AIMessage
 
 from prompt_evaluation import runner
 
@@ -28,7 +29,7 @@ def test_evaluator_reads_bug_report_reference_and_output():
 def test_target_passes_inputs_and_returns_output(monkeypatch):
     monkeypatch.setenv("LLM_MIN_INTERVAL_SECONDS", "0")
     chain = MagicMock()
-    chain.invoke.return_value = SimpleNamespace(content="story")
+    chain.invoke.return_value = AIMessage(content="story")
 
     assert runner.build_target(chain, "p")({"bug_report": "b"}) == {"output": "story"}
     chain.invoke.assert_called_once_with({"bug_report": "b"})
@@ -70,3 +71,14 @@ def test_full_run_uses_whole_dataset_by_name():
 
 def test_default_sample_is_small_and_explicit():
     assert 0 < runner.DEFAULT_SAMPLE <= 5
+
+
+def test_target_returns_text_when_the_model_adds_thinking_blocks(monkeypatch):
+    monkeypatch.setenv("LLM_MIN_INTERVAL_SECONDS", "0")
+    chain = MagicMock()
+    chain.invoke.return_value = AIMessage(content=[
+        {"type": "thinking", "thinking": "", "signature": "s"},
+        {"type": "text", "text": "story"},
+    ])
+
+    assert runner.build_target(chain, "p")({"bug_report": "b"}) == {"output": "story"}

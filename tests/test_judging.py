@@ -87,3 +87,24 @@ def test_each_rubric_returns_validated_score(monkeypatch, name):
     monkeypatch.setattr(metrics, "get_evaluator_llm", lambda: llm)
 
     assert getattr(metrics, name)("bug", "story", "ref")["score"] == 0.95
+
+
+@pytest.mark.parametrize("message", ["529 overloaded_error", "Overloaded"])
+def test_overloaded_errors_count_as_rate_limits(message):
+    from prompt_evaluation.utils import _is_rate_limit_error
+
+    assert _is_rate_limit_error(RuntimeError(message))
+
+
+def test_claude_judge_uses_native_json_schema_output():
+    from unittest.mock import MagicMock as Mock
+
+    from langchain_anthropic import ChatAnthropic
+
+    llm = Mock(spec=ChatAnthropic)
+    llm.with_structured_output.return_value.invoke.return_value = JudgeResult(score=0.9, reasoning="ok")
+
+    from prompt_evaluation.judging import judge
+
+    assert judge(llm, "prompt", JudgeResult, "ctx").score == 0.9
+    llm.with_structured_output.assert_called_once_with(JudgeResult, method="json_schema")

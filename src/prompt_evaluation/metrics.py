@@ -16,18 +16,18 @@ MÉTRICAS ESPECÍFICAS PARA BUG TO USER STORY (4):
 7. Completeness Score: Completude e contexto técnico
 
 Suporta múltiplos providers de LLM:
-- OpenAI (gpt-4o para avaliação, gpt-4o-mini)
-- Google Gemini (gemini-2.5-flash)
+- OpenAI (gpt-6-luna, gpt-6.2-sol para avaliação)
+- Google Gemini (gemini-3.5-flash-lite, gemini-3.8-flash para avaliação)
+- Anthropic Claude (claude-haiku-5-5, claude-sonnet-5-5 para avaliação)
 
 Configure o provider no arquivo .env através da variável LLM_PROVIDER.
 """
 
-import os
 from typing import Dict, Any
 from dotenv import load_dotenv
 
 from .judging import F1Result, JudgeResult, judge
-from .utils import get_eval_llm
+from .utils import get_eval_llm, resolve_models
 
 load_dotenv()
 
@@ -37,7 +37,7 @@ def get_evaluator_llm():
     Retorna o LLM configurado para avaliação.
     Suporta OpenAI e Google Gemini baseado no .env
     """
-    return get_eval_llm(temperature=0)
+    return get_eval_llm()
 
 
 def evaluate_f1_score(question: str, answer: str, reference: str) -> Dict[str, Any]:
@@ -665,8 +665,7 @@ NÃO adicione nenhum texto antes ou depois do JSON.
 # Exemplo de uso e testes
 if __name__ == "__main__":
     # Mostrar provider configurado
-    provider = os.getenv("LLM_PROVIDER", "openai")
-    eval_model = os.getenv("EVAL_MODEL", "gpt-4o")
+    provider, _, eval_model = resolve_models()
 
     print("=" * 70)
     print("TESTANDO MÉTRICAS CUSTOMIZADAS")

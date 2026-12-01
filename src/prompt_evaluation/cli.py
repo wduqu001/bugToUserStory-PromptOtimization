@@ -109,7 +109,7 @@ def cmd_evaluate(args) -> int:
         print(f"FAIL {exc}")
         return 1
 
-    chain = LangSmithGateway(client).pull(args.prompt, trust_public=args.trust_public) | get_llm(temperature=0)
+    chain = LangSmithGateway(client).pull(args.prompt, trust_public=args.trust_public) | get_llm()
     results = run_experiment(
         client,
         chain,
