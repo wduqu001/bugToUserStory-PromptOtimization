@@ -2,7 +2,6 @@
 
 import os
 import yaml
-import json
 import time
 import random
 import threading
@@ -15,6 +14,14 @@ load_dotenv()
 T = TypeVar("T")
 _invoke_lock = threading.Lock()
 _last_invoke_timestamp = 0.0
+
+
+DEFAULT_PROJECT = "prompt-optimization-challenge-resolved"
+
+
+def get_project_name() -> str:
+    """LANGSMITH_PROJECT (as in .env.example), falling back to the legacy LANGCHAIN_PROJECT."""
+    return os.getenv("LANGSMITH_PROJECT") or os.getenv("LANGCHAIN_PROJECT") or DEFAULT_PROJECT
 
 
 def load_yaml(file_path: str) -> Optional[Dict[str, Any]]:
@@ -118,7 +125,7 @@ def validate_prompt_structure(prompt_data: Dict[str, Any]) -> tuple[bool, list]:
     if not system_prompt:
         errors.append("system_prompt is empty")
 
-    if 'TODO' in system_prompt:
+    if '[TODO]' in system_prompt:
         errors.append("system_prompt still contains TODOs")
 
     techniques = prompt_data.get('techniques_applied', [])
@@ -126,24 +133,6 @@ def validate_prompt_structure(prompt_data: Dict[str, Any]) -> tuple[bool, list]:
         errors.append(f"At least 2 techniques are required, found: {len(techniques)}")
 
     return (len(errors) == 0, errors)
-
-
-def extract_json_from_response(response_text: str) -> Optional[Dict[str, Any]]:
-    """Extract JSON from an LLM response that may include surrounding text."""
-    try:
-        return json.loads(response_text)
-    except json.JSONDecodeError:
-        start = response_text.find('{')
-        end = response_text.rfind('}') + 1
-
-        if start != -1 and end > start:
-            try:
-                json_str = response_text[start:end]
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-
-    return None
 
 
 def get_llm(model: Optional[str] = None, temperature: float = 0.0):

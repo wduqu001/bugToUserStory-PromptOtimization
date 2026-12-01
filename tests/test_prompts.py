@@ -1,17 +1,11 @@
 """Testes automatizados para validação do prompt otimizado."""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 import yaml
 
-# Adicionar src ao path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from utils import validate_prompt_structure
-from pull_prompts import extract_templates
+from prompt_evaluation.utils import validate_prompt_structure
+from prompt_evaluation.pull_prompts import extract_templates
 
 
 def load_prompts(file_path: str):
@@ -133,3 +127,18 @@ class TestPullPromptExtraction:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "--tb=short"])
+
+
+class TestTodoMarkerCheck:
+    BASE = {"description": "d", "version": "v2", "techniques_applied": ["a", "b"]}
+
+    def test_portuguese_word_todos_is_not_a_marker(self):
+        data = {**self.BASE, "system_prompt": "Liste TODOS os fatos do bug."}
+        is_valid, errors = validate_prompt_structure(data)
+        assert is_valid, errors
+
+    def test_todo_marker_is_rejected(self):
+        data = {**self.BASE, "system_prompt": "Papel: [TODO] definir"}
+        is_valid, errors = validate_prompt_structure(data)
+        assert not is_valid
+        assert any("TODO" in e for e in errors)

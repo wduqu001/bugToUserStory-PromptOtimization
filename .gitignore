@@ -46,3 +46,4 @@ ENV/
 
 # Project specific
 .claude/
+.venv/
